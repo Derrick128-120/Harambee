@@ -9,6 +9,7 @@ import ExpenseForm from './admin/ExpenseForm.jsx'
 import AdminsPanel from './admin/AdminsPanel.jsx'
 import SettingsPanel from './admin/SettingsPanel.jsx'
 import ImportModal from './admin/ImportModal.jsx'
+import { downloadSpreadsheet, printReport } from '../lib/export.js'
 
 export default function Admin() {
   const { admin, loading, logout } = useAuth()
@@ -23,6 +24,7 @@ export default function Admin() {
   const [importing, setImporting] = useState(false)
   const [cq, setCq] = useState('')
   const [methodFilter, setMethodFilter] = useState('all')
+  const [settings, setSettings] = useState(null)
 
   const loadContribs = useCallback(async () => {
     try { setContribs((await api.get('contributions')).contributions) } catch (e) { toast.err(e.message) }
@@ -32,11 +34,22 @@ export default function Admin() {
   }, [toast])
 
   useEffect(() => {
-    if (admin) { loadContribs(); loadExpenses() }
+    if (admin) {
+      loadContribs()
+      loadExpenses()
+      api.get('settings').then((d) => setSettings(d.settings)).catch(() => {})
+    }
   }, [admin, loadContribs, loadExpenses])
 
   const totals = useMemo(() => {
-    const raised = (contribs || []).reduce((s, c) => s + Number(c.amount), 0)
+    let raised = 0        // everything recorded (received + pledged)
+    let received = 0      // only what is confirmed in M-Pesa / in hand
+    for (const c of contribs || []) {
+      const amt = Number(c.amount)
+      raised += amt
+      if (c.verified) received += amt
+    }
+    const pledged = raised - received   // promised but not yet received
     let fundSpent = 0
     let ownSpent = 0
     const ownByPayer = {}       // total each person paid from their own pocket
@@ -59,8 +72,12 @@ export default function Admin() {
       const k = c.collector || 'Unassigned'
       byCollector[k] = (byCollector[k] || 0) + Number(c.amount)
     }
-    // The fund balance is reduced ONLY by money paid from the fund.
-    return { raised, fundSpent, ownSpent, balance: raised - fundSpent, byMethod, byCollector, ownByPayer, owedByPayer }
+    // Money actually in M-Pesa now = what was received, minus what was spent from the fund.
+    return {
+      raised, received, pledged, fundSpent, ownSpent,
+      inHand: received - fundSpent,
+      byMethod, byCollector, ownByPayer, owedByPayer,
+    }
   }, [contribs, expenses])
 
   const collectors = useMemo(
@@ -139,10 +156,14 @@ export default function Admin() {
         {/* ---------------- OVERVIEW ---------------- */}
         {tab === 'overview' && (
           <div className="stack reveal">
+            <div className="grid grid-2">
+              <Tile label="In M-Pesa now (received − spent)" value={ksh(totals.inHand)} color={totals.inHand < 0 ? 'var(--danger)' : 'var(--accent)'} />
+              <Tile label="Total recorded (received + pledged)" value={ksh(totals.raised)} color="var(--gold)" />
+            </div>
             <div className="grid grid-3">
-              <Tile label="Total raised" value={ksh(totals.raised)} color="var(--gold)" />
+              <Tile label="Received (in hand)" value={ksh(totals.received)} />
+              <Tile label="Pledged (not yet received)" value={ksh(totals.pledged)} color="var(--gold)" />
               <Tile label="Spent from fund" value={ksh(totals.fundSpent)} />
-              <Tile label="Fund balance" value={ksh(totals.balance)} color={totals.balance < 0 ? 'var(--danger)' : 'var(--accent)'} />
             </div>
 
             {totals.ownSpent > 0 && (
@@ -197,6 +218,17 @@ export default function Admin() {
               </div>
               <button className="btn btn-primary" onClick={copyWhatsApp}>Copy for WhatsApp</button>
             </div>
+
+            <div className="neu card between">
+              <div>
+                <h3 style={{ fontSize: 17 }}>Download records</h3>
+                <p className="muted" style={{ fontSize: 14, marginTop: 4 }}>All contributions and expenditure, with totals.</p>
+              </div>
+              <div className="row" style={{ gap: 8 }}>
+                <button className="btn" onClick={() => downloadSpreadsheet({ contribs, expenses, totals, settings })}>Excel</button>
+                <button className="btn" onClick={() => { if (!printReport({ contribs, expenses, totals, settings })) toast.err('Allow pop-ups to download the PDF.') }}>PDF</button>
+              </div>
+            </div>
           </div>
         )}
 
@@ -248,12 +280,12 @@ export default function Admin() {
                     {c.collector && <><span className="dot" /><span>via {c.collector}</span></>}
                     <span className="dot" /><span>{shortDate(c.contributed_on)}</span>
                     <span className={'badge ' + (c.verified ? 'ok' : 'pending')} style={{ marginLeft: 'auto' }}>
-                      {c.verified ? 'Verified' : 'Unverified'}
+                      {c.verified ? 'Received' : 'Pledged'}
                     </span>
                   </div>
                   {c.evidence && <div className="neu-inset evidence">{c.evidence}</div>}
                   <div className="row" style={{ gap: 8, marginTop: 12 }}>
-                    <button className="btn btn-sm" onClick={() => toggleVerify(c)}>{c.verified ? 'Unverify' : 'Verify'}</button>
+                    <button className="btn btn-sm" onClick={() => toggleVerify(c)}>{c.verified ? 'Mark not received' : 'Mark received'}</button>
                     <button className="btn btn-sm" onClick={() => setEditC(c)}>Edit</button>
                     <ConfirmButton onConfirm={() => delContrib(c.id)}>Delete</ConfirmButton>
                   </div>

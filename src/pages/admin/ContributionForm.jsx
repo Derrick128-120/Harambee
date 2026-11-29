@@ -128,7 +128,7 @@ export default function ContributionForm({ existing, collectors = [], onSaved, o
 
       <label className="chip tag" style={{ cursor: 'pointer' }}>
         <input type="checkbox" checked={!!f.verified} onChange={(e) => set('verified', e.target.checked)} />
-        Mark as verified
+        Received (money is in M-Pesa / in hand)
       </label>
 
       <div className="between" style={{ marginTop: 20 }}>

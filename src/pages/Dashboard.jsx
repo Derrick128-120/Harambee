@@ -148,7 +148,7 @@ export default function Dashboard() {
                     <div className="meta">
                       <span className="chip">{METHOD_LABEL[c.method] || c.method}</span>
                       <span className="dot" /><span>{shortDate(c.contributed_on)}</span>
-                      {c.verified && <span className="badge ok" style={{ marginLeft: 'auto' }}>Verified</span>}
+                      {c.verified && <span className="badge ok" style={{ marginLeft: 'auto' }}>Received</span>}
                     </div>
                   </li>
                 ))}
