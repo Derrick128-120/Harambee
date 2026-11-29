@@ -327,6 +327,7 @@ export async function route(req, res) {
     return sendError(res, 404, 'Not found.')
   } catch (err) {
     console.error('[api error]', err)
-    return sendError(res, 500, 'Something went wrong on the server.')
+    const detail = (err && err.code ? err.code + ' | ' : '') + (err && err.message ? err.message : String(err))
+    return sendError(res, 500, 'Server error: ' + detail)
   }
 }
