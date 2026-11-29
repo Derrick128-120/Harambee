@@ -31,7 +31,11 @@ function isEmail(v) {
 
 export async function route(req, res) {
   const url = new URL(req.url, 'http://localhost')
-  const path = url.pathname.replace(/^\/api\/?/, '').replace(/\/+$/, '')
+  // On Vercel the path arrives as ?__path=<path> (see vercel.json rewrite);
+  // locally it comes straight through as /api/<path>.
+  let raw = url.searchParams.get('__path')
+  if (raw == null) raw = url.pathname.replace(/^\/api\/?/, '')
+  const path = raw.replace(/^\/+/, '').replace(/\/+$/, '')
   const parts = path.split('/').filter(Boolean)
   const method = (req.method || 'GET').toUpperCase()
   const admin = currentAdmin(req)
