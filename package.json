@@ -1,0 +1,30 @@
+{
+  "name": "harambee",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "oxlint src api scripts",
+    "dev:api": "node --env-file=.env.local scripts/devserver.mjs",
+    "db:init": "node --env-file=.env.local scripts/db-init.mjs",
+    "db:seed": "node --env-file=.env.local scripts/seed.mjs",
+    "admin:create": "node --env-file=.env.local scripts/create-admin.mjs"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cookie": "^0.6.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.1.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "oxlint": "^0.15.0",
+    "vite": "^6.0.7"
+  }
+}
